@@ -167,7 +167,9 @@ function flavors(p){
 function published(p){
   return (p.reviews || []).filter(r=>Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5);
 }
+const showProductRatings = false;
 function rating(p){
+  if(!showProductRatings) return '';
   const rows=published(p), n=rows.length;
   const avg=n?rows.reduce((s,r)=>s+r.rating,0)/n:0;
   const value=avg.toLocaleString(t('it-IT','en-IE'),{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -175,6 +177,7 @@ function rating(p){
   return `<span class="score"><span aria-hidden="true" style="--fill:${avg*20}%">★★★★★</span>${caption}</span>`;
 }
 function reviewBox(p){
+  if(!showProductRatings) return '';
   const rows=published(p),draft=state.drafts?.[p.id];
   return `<section class="reviews"><div><h2>${t('Recensioni','Customer reviews')}</h2>${rating(p)}
   ${rows.map(r=>`<article><b>${esc(r.author||t('Anonimo','Anonymous'))} · ${r.rating}/5</b><p>${esc(r.text||'')}</p></article>`).join('')}</div>
@@ -285,6 +288,7 @@ function customerReviews(){
 }
 
 function homeReviews(){
+  if(!showProductRatings) return '';
   const entries=products.flatMap(p=>published(p).filter(r=>r.text).map(r=>({p,r}))).slice(0,3);
   if(!entries.length)return '';
   return `<section class="learn"><h2>${t('Recensioni dei clienti','Customer reviews')}</h2><div class="articles">${entries.map(({p,r})=>`<a href="${link(p)}"><b>${label(p)} · ${r.rating}/5</b><p>${esc(r.text)}</p><small>${esc(r.author||t('Anonimo','Anonymous'))}</small></a>`).join('')}</div></section>`;
