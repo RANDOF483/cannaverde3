@@ -163,6 +163,58 @@ function whatsapp(p){
 function flavors(p){
   return `<div class="flavor-note"><b>${t('Disponibile in diversi gusti','Available in different flavors')}</b><span>${t('Scrivici per conoscere i gusti disponibili.','Message us for available flavors.')}</span>${whatsapp(p)}</div>`;
 }
+// Only include reviews approved for publication in the public average.
+function published(p){
+  return (p.reviews || []).filter(r=>Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5);
+}
+function rating(p){
+  const rows=published(p), n=rows.length;
+  const avg=n?rows.reduce((s,r)=>s+r.rating,0)/n:0;
+  const value=avg.toLocaleString(t('it-IT','en-IE'),{minimumFractionDigits:1,maximumFractionDigits:1});
+  const caption=n?`${value}/5 · ${n} ${n===1?t('recensione','review'):t('recensioni','reviews')}`:t('Nessuna valutazione','Not yet rated');
+  return `<span class="score"><span aria-hidden="true" style="--fill:${avg*20}%">★★★★★</span>${caption}</span>`;
+}
+function reviewBox(p){
+  const rows=published(p),draft=state.drafts?.[p.id];
+  return `<section class="reviews"><div><h2>${t('Recensioni','Customer reviews')}</h2>${rating(p)}
+  ${rows.map(r=>`<article><b>${esc(r.author||t('Anonimo','Anonymous'))} · ${r.rating}/5</b><p>${esc(r.text||'')}</p></article>`).join('')}</div>
+  <form id="review"><fieldset><legend>${t('La tua valutazione','Your rating')}</legend>
+  <div class="star-picker">${[1,2,3,4,5].map(i=>`<label><input type="radio" name="stars" value="${i}" aria-label="${i} / 5" ${draft?.rating===i?'checked':''} required><span aria-hidden="true">★</span></label>`).join('')}</div></fieldset>
+  <label>${t('La tua recensione (facoltativa)','Your review (optional)')}<textarea rows="3" name="feedback" maxlength="600" placeholder="${t('Racconta la tua esperienza','Describe your experience')}">${esc(draft?.text||'')}</textarea></label>
+  <small>${t('La bozza resta in questo browser. Condividerla non la pubblica sul sito.','Drafts stay in this browser. Sharing a review does not publish it on the site.')}</small>
+  <div class="review-buttons"><button class="btn" value="save">${t('Salva bozza','Save draft')}</button>
+  <button class="btn outline" value="share">${t('Condividi','Share')}</button>
+  <button class="btn outline" value="clear" formnovalidate>${t('Cancella','Clear')}</button></div>
+  <output role="status"></output></form></section>`;
+}
+async function handleReview(form,action){
+  const msg=form.querySelector('output'),id=current.id;
+  const rating=Number(form.elements.stars.value), text=form.elements.feedback.value.trim();
+  if(action==='share'){
+    const body=`${current.brand} ${current.name} — ${rating}/5\n${text}`;
+    try{
+      if(navigator.share) await navigator.share({text:body});
+      else {await navigator.clipboard.writeText(body);msg.textContent=t('Recensione copiata','Review copied');}
+    } catch(error){
+      if(error.name!=='AbortError')msg.textContent=body;
+    }
+    return;
+  }
+  const drafts={...state.drafts};
+  if(action==='clear') delete drafts[id];
+  else drafts[id]={rating,text};
+  try{
+    localStorage.setItem(storeKey,JSON.stringify({...state,drafts}));
+    state.drafts=drafts;
+    if(action==='clear'){
+      form.elements.feedback.value='';
+      form.elements.stars.value='';
+      form.querySelectorAll('input').forEach(el=>el.checked=false);
+    }
+    msg.textContent=action==='clear'?t('Bozza eliminata','Draft cleared'):t('Bozza salvata in questo browser','Draft saved in this browser');
+  }catch{msg.textContent=t('Impossibile salvare la modifica','Could not save the change');}
+}
+
 function card(p){
   const isNew=products.indexOf(p)<newCount;
   return `<article class="card"><div class="cover">
@@ -171,6 +223,7 @@ function card(p){
     </div><div class="card-copy">
      <a class="kicker" href="${esc(brandLink(p.brand))}">${esc(p.brand)}</a>
      <h3><a href="${link(p)}">${esc(p.name)}</a></h3>
+     ${rating(p)}
      <span class="meta">${fmt(p)}${p.variant?' · '+esc(p.variant):''}</span>
      <div class="price">${priceDisplay(p)}${toggleBtn(p,'compare')}</div>
      <a class="btn outline" href="${link(p)}">${t('Vai al prodotto','View product')} ${icon('arrow',17)}</a>
@@ -213,6 +266,11 @@ function hero(){
     <a class="btn bright" href="${p?link(p):'#catalog'}">${p?t('Vai al prodotto','View product'):t('Esplora il catalogo','Explore the catalog')} ${icon('arrow',19)}</a></div>
     </div>${picks.length?arrowPair('slide')+`<div class="dots">${[null,...picks].map((item,i)=>`<button aria-label="${item?label(item):titles().catalog}" aria-current="${i===slide}" data-action="dot" data-value="${i}"></button>`).join('')}</div>`:''}`;
 }
+function homeReviews(){
+  const entries=products.flatMap(p=>published(p).filter(r=>r.text).map(r=>({p,r}))).slice(0,3);
+  if(!entries.length)return '';
+  return `<section class="learn"><h2>${t('Recensioni dei clienti','Customer reviews')}</h2><div class="articles">${entries.map(({p,r})=>`<a href="${link(p)}"><b>${label(p)} · ${r.rating}/5</b><p>${esc(r.text)}</p><small>${esc(r.author||t('Anonimo','Anonymous'))}</small></a>`).join('')}</div></section>`;
+}
 function home(){
   const guide=guides();
   return `<div class="wrap">
@@ -227,6 +285,7 @@ function home(){
       ['support',t('Assistenza','Help center'),t('Domande frequenti','Frequently asked questions'),'help']
     ].map(([k,a,b,url])=>`<a href="#${url}">${icon(k,28)}<span><b>${a}</b>${b}</span></a>`).join('')}</section>
     ${rail(t('Altri prodotti da scoprire','More to explore'),products.slice(newCount))}
+    ${homeReviews()}
     <section class="brand-section"><div class="section-title"><h2>${t('Marchi in evidenza','Featured brands')}</h2>${navItem('brands','grid')}</div><div class="brands">${brands.slice(0,6).map(b=>`<a href="${esc(brandLink(b))}">${esc(b)}</a>`).join('')}</div></section>
     <section class="learn"><h2>${t('Guide e approfondimenti','Guides and articles')}</h2><div class="articles">${guide.map(([title,copy],i)=>`<a href="#guides/${i}">${icon(['box','camera','compare'][i],26)}<h3>${title}</h3>${icon('arrow')}</a>`).join('')}</div></section>
     <section class="intro"><h2>${esc(catalog.name)}</h2><p>${esc(localized(catalog,'about'))}</p></section>
@@ -266,14 +325,14 @@ function detail(p){
   save();
   return `<div class="detail"><section id="gallery">${gallery(p)}</section><section>
   <a class="kicker" href="${esc(brandLink(p.brand))}">${esc(p.brand)}</a>
-  <h1>${esc(p.name)}</h1><span class="amount">${priceDisplay(p)}</span>
+  <h1>${esc(p.name)}</h1>${rating(p)}<span class="amount">${priceDisplay(p)}</span>
   <p>${esc(localized(p,'description'))}</p>
   ${flavors(p)}
   <dl>${[[t('Categoria','Category'),esc(catalog.category)],[t('Formato','Format'),fmt(p)],[t('Variante','Variant'),esc(p.variant)]].filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
   ${p.price!=null?`<button class="btn add" data-action="add" data-value="${esc(p.id)}">${icon('cart')} ${t('Aggiungi al carrello','Add to cart')}</button>`:''}
   <div class="actions">${toggleBtn(p,'saved',true)} ${toggleBtn(p,'compare',true)}</div>
   <details><summary>${t('Informazioni sulle immagini','About the photos')}</summary><p>${t('Le immagini mostrano i prodotti e le confezioni fotografati. Le diciture in etichetta non costituiscono una verifica indipendente del contenuto.','The photos show the products and their packaging. Label text is not independent verification of the contents.')}</p></details>
-  </section></div>${rail(t('Potrebbero interessarti','Related products'),products.filter(x=>x!==p&&x.format===p.format).slice(0,7))}`;
+  </section></div>${reviewBox(p)}${rail(t('Potrebbero interessarti','Related products'),products.filter(x=>x!==p&&x.format===p.format).slice(0,7))}`;
 }
 function comparison(){
   const items=state.compare.map(get);
@@ -424,7 +483,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')closePopups();
-  if(e.target.matches('input,select'))return;
+  if(e.target.matches('input,select,textarea'))return;
   const delta=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
   if(!delta)return;
   if(page==='home'&&e.target.closest('.hero'))moveSlide(slide+delta);
@@ -443,6 +502,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.id==='review') return handleReview(e.target,e.submitter?.value);
   if(e.target.id==='search'){
     closePopups();
     const q=e.target.elements.q.value.trim();
