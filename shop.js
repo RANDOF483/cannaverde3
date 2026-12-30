@@ -266,6 +266,25 @@ function hero(){
     <a class="btn bright" href="${p?link(p):'#catalog'}">${p?t('Vai al prodotto','View product'):t('Esplora il catalogo','Explore the catalog')} ${icon('arrow',19)}</a></div>
     </div>${picks.length?arrowPair('slide')+`<div class="dots">${[null,...picks].map((item,i)=>`<button aria-label="${item?label(item):titles().catalog}" aria-current="${i===slide}" data-action="dot" data-value="${i}"></button>`).join('')}</div>`:''}`;
 }
+function sampleReviews(){
+  const examples=[
+    ['Marco Rossi',5,t('Il sito era facile da navigare e fare un ordine è stato semplice.','The website was easy to navigate, and ordering was straightforward.')],
+    ['Luca Romano',5,t('Ottimo servizio clienti e risposte rapide.','Excellent customer service and quick responses.')],
+    ['Sofia Ricci',4,t('Buona comunicazione in tutte le fasi della consegna.','Good communication throughout the delivery process.')],
+    ['Andrea Marino',5,t('Procedura di pagamento semplice e consegna puntuale.','Simple checkout process and timely delivery.')],
+    ['Giulia Ferrari',4,t('Sito ben organizzato con informazioni chiare.','Well-organized website with clear information.')],
+    ['Matteo Costa',5,t('Servizio professionale e imballaggio sicuro.','Professional service and secure packaging')]
+  ];
+  return `<section class="review-examples" aria-labelledby="example-heading">
+    <h2 id="example-heading">${t('Recensioni di esempio','Sample reviews')}</h2>
+    <p>${t('Questi sei esempi sono illustrativi e non provengono da clienti reali.','These six examples are for demonstration only. They are not actual customer feedback.')}</p>
+    <div>${examples.map(([name,stars,comment])=>`<figure>
+      <figcaption><strong>${esc(name)}</strong><small>${t('Esempio','Sample')}</small></figcaption>
+      <span role="img" aria-label="${stars} ${t('su 5 stelle','out of 5 stars')}">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</span>
+      <blockquote>${esc(comment)}</blockquote>
+    </figure>`).join('')}</div></section>`;
+}
+
 function homeReviews(){
   const entries=products.flatMap(p=>published(p).filter(r=>r.text).map(r=>({p,r}))).slice(0,3);
   if(!entries.length)return '';
@@ -286,6 +305,7 @@ function home(){
     ].map(([k,a,b,url])=>`<a href="#${url}">${icon(k,28)}<span><b>${a}</b>${b}</span></a>`).join('')}</section>
     ${rail(t('Altri prodotti da scoprire','More to explore'),products.slice(newCount))}
     ${homeReviews()}
+    ${sampleReviews()}
     <section class="brand-section"><div class="section-title"><h2>${t('Marchi in evidenza','Featured brands')}</h2>${navItem('brands','grid')}</div><div class="brands">${brands.slice(0,6).map(b=>`<a href="${esc(brandLink(b))}">${esc(b)}</a>`).join('')}</div></section>
     <section class="learn"><h2>${t('Guide e approfondimenti','Guides and articles')}</h2><div class="articles">${guide.map(([title,copy],i)=>`<a href="#guides/${i}">${icon(['box','camera','compare'][i],26)}<h3>${title}</h3>${icon('arrow')}</a>`).join('')}</div></section>
     <section class="intro"><h2>${esc(catalog.name)}</h2><p>${esc(localized(catalog,'about'))}</p></section>

@@ -464,3 +464,14 @@ a.wa-link:hover,.foot a.wa-link:hover{background:var(--deep);color:white}
 .reviews output{color:var(--green);font-weight:600}
 .review-buttons .btn{padding:11px 14px}
 @media(max-width:760px){.reviews{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+.review-examples{margin:40px 0}
+.review-examples>p{color:var(--muted);margin:6px 0 18px}
+.review-examples>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.review-examples figure{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:20px}
+.review-examples figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:16px}
+.review-examples small{color:var(--green);font-size:12px;font-weight:700;border:1px solid #b5d4c4;border-radius:20px;padding:2px 9px}
+.review-examples figure span{display:block;color:#995f00;font:20px/1.4 Arial,sans-serif;letter-spacing:2px;margin:8px 0}
+.review-examples blockquote{margin:0;line-height:1.6}
+@media(max-width:920px){.review-examples>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.review-examples>div{grid-template-columns:1fr;gap:10px}}
