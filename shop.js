@@ -15,7 +15,7 @@ let notifyTimer;
 const t = (it,eng) => en ? eng : it;
 const localized = (obj,key) => (en && obj[key+'En']) || obj[key] || '';
 const get = id => products.find(p=>p.id===id);
-const label = p => esc([p.brand,p.name].filter(Boolean).join(' '));
+const label = p => esc(p.brand+' '+p.name);
 const photo = p => p.images[0];
 const fmt = p => esc(localized(p,'format'));
 const cost = price => price == null ? t('Prezzo da confermare','Price to be confirmed') : new Intl.NumberFormat(t('it-IT','en-IE'),{style:'currency',currency:catalog.currency}).format(price);
@@ -157,13 +157,10 @@ function whatsapp(p){
   const raw=(catalog.whatsapp||'').replace(/[\s()-]/g,'');
   if(!/^\+?[1-9]\d{6,14}$/.test(raw)) return '';
   const item=p?p.brand+' '+p.name:'';
-  const msg=p?.format==='Cartucce vuote'
-    ? t(`Ciao! È disponibile la cartuccia ${p.name}?`,`Hi! Is the ${p.name} available?`)
-    : p?t(`Ciao! Quali gusti sono disponibili per ${item}?`,`Hi! Which flavors are available for ${item}?`):t('Ciao! Vorrei informazioni sui gusti disponibili.','Hi! Which flavors are available?');
+  const msg=p?t(`Ciao! Quali gusti sono disponibili per ${item}?`,`Hi! Which flavors are available for ${item}?`):t('Ciao! Vorrei informazioni sui gusti disponibili.','Hi! Which flavors are available?');
   return `<a class="wa-link" href="https://wa.me/${raw.replace('+','')}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">${p?t('Chiedi su WhatsApp','Ask on WhatsApp'):'WhatsApp'}</a>`;
 }
 function flavors(p){
-  if(p.format==='Cartucce vuote') return whatsapp(p);
   return `<div class="flavor-note"><b>${t('Disponibile in diversi gusti','Available in different flavors')}</b><span>${t('Scrivici per conoscere i gusti disponibili.','Message us for available flavors.')}</span>${whatsapp(p)}</div>`;
 }
 function card(p){
@@ -172,7 +169,7 @@ function card(p){
      <a href="${link(p)}" aria-label="${label(p)}">${img(photo(p))}</a>
      ${isNew?`<span class="new">${titles().newest}</span>`:''}${toggleBtn(p,'saved')}
     </div><div class="card-copy">
-     <a class="kicker" href="${esc(p.brand?brandLink(p.brand):section(p.format))}">${p.brand?esc(p.brand):fmt(p)}</a>
+     <a class="kicker" href="${esc(brandLink(p.brand))}">${esc(p.brand)}</a>
      <h3><a href="${link(p)}">${esc(p.name)}</a></h3>
      <span class="meta">${fmt(p)}${p.variant?' · '+esc(p.variant):''}</span>
      <div class="price">${priceDisplay(p)}${toggleBtn(p,'compare')}</div>
@@ -268,7 +265,7 @@ function detail(p){
   state.recent=unique([p.id,...state.recent]).slice(0,10);
   save();
   return `<div class="detail"><section id="gallery">${gallery(p)}</section><section>
-  <a class="kicker" href="${esc(p.brand?brandLink(p.brand):section(p.format))}">${p.brand?esc(p.brand):fmt(p)}</a>
+  <a class="kicker" href="${esc(brandLink(p.brand))}">${esc(p.brand)}</a>
   <h1>${esc(p.name)}</h1><span class="amount">${priceDisplay(p)}</span>
   <p>${esc(localized(p,'description'))}</p>
   ${flavors(p)}
